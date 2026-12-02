@@ -80,6 +80,8 @@ Trocar conteúdo no admin não exige reiniciar nada.
   Chaves de transmissão ficam só no `.env`; não versione esse arquivo.
 
 ## Se algo travar
+* **`Already publishing` no log do streamer:** outro programa já publica no mesmo canal. Confira se o `tv-fallback-auto.service`
+  ou um container antigo ainda está ativo: `systemctl disable --now tv-fallback-auto.service`, `pkill -f "ffmpeg.*stream/canal2"`, `docker ps -a`.
 * `docker stats` e `top`: ffmpeg/chromium perto de 100% de CPU → `FPS=25` e `X264_PRESET=superfast`.
 * Vídeo preto ou pulado: rode `tools/otimizar-videos.sh` (HEVC, 4K e 60 fps são os suspeitos).
 * Arquivos `.sh` editados no Windows precisam estar em **LF** (o Dockerfile do streamer já converte o dele).
