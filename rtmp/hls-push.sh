@@ -4,6 +4,8 @@
 #  - canal2 (TV institucional, gerada pelo streamer com H.264/AAC e quadro-chave a cada 2s):
 #    só REEMPACOTA (-c copy): zero perda de qualidade e quase nenhuma CPU.
 #  - curso e demais (OBS, configurações desconhecidas): recodifica para um perfil seguro.
+PATH="$PATH:/usr/local/bin:/usr/bin:/bin"
+export PATH
 name="$1"
 
 # Limpeza ao fim da publicação (chamado por exec_publish_done)
