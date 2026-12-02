@@ -41,6 +41,7 @@ services:
       AUDIO_KBPS: ${AUDIO_KBPS:-128}
       X264_PRESET: ${X264_PRESET:-veryfast}
       X264_TUNE: ${X264_TUNE:-zerolatency}
+      CHROMIUM_FLAGS: ${CHROMIUM_FLAGS:-}      # flags extras do Chromium (diagnóstico)
 
   # (Opcional) app Node da TV: admin + tela pública + playlist + mídia, a partir de ./tv-app
   tv:

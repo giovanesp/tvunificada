@@ -64,7 +64,8 @@ aguardar_tv() {
       --no-first-run --no-default-browser-check \
       --lang=pt-BR --disable-features=Translate,TranslateUI,MediaRouter \
       --disable-background-timer-throttling --disable-renderer-backgrounding \
-      "$TV_URL" >/dev/null 2>&1
+      ${CHROMIUM_FLAGS:-} \
+      "$TV_URL" >>/tmp/chromium.log 2>&1
     log "Chromium encerrou. Reabrindo em 3s..."
     sleep 3
   done
