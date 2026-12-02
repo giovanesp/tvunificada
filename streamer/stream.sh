@@ -37,7 +37,7 @@ log "Tela virtual ${WIDTH}x${HEIGHT} pronta"
 # 2) Áudio virtual (o Chromium toca aqui; o ffmpeg captura o "monitor")
 pulseaudio -D --exit-idle-time=-1 --log-target=stderr 2>/dev/null
 for _ in $(seq 1 50); do pactl info >/dev/null 2>&1 && break; sleep 0.2; done
-pactl load-module module-null-sink sink_name=tvout sink_properties=device.description=tvout >/dev/null
+pactl load-module module-null-sink sink_name=tvout rate=44100 channels=2 sink_properties=device.description=tvout >/dev/null
 pactl set-default-sink tvout
 log "Áudio virtual pronto"
 
@@ -54,7 +54,7 @@ aguardar_tv() {
     aguardar_tv
     log "Abrindo $TV_URL"
     chromium \
-      --no-sandbox --disable-dev-shm-usage --disable-gpu \
+      --no-sandbox --disable-gpu \
       --kiosk --start-fullscreen \
       --window-position=0,0 --window-size="${WIDTH},${HEIGHT}" \
       --force-device-scale-factor=1 --hide-scrollbars \
@@ -108,9 +108,10 @@ TUNE=()
 while true; do
   log "Iniciando transmissão para ${#TARGETS[@]} destino(s)"
   ffmpeg -hide_banner -loglevel warning -nostdin \
-    -thread_queue_size 1024 -f x11grab -framerate "$FPS" -video_size "${WIDTH}x${HEIGHT}" -draw_mouse 0 -i "${DISPLAY}.0" \
-    -thread_queue_size 1024 -f pulse -i tvout.monitor \
+    -probesize 32M -thread_queue_size 4096 -use_wallclock_as_timestamps 1 -f x11grab -framerate "$FPS" -video_size "${WIDTH}x${HEIGHT}" -draw_mouse 0 -i "${DISPLAY}.0" \
+    -thread_queue_size 4096 -use_wallclock_as_timestamps 1 -f pulse -i tvout.monitor \
     -map 0:v:0 -map 1:a:0 \
+    -af "aresample=async=1000:min_hard_comp=0.100000:first_pts=0" \
     -c:v libx264 -preset "$X264_PRESET" "${TUNE[@]}" -profile:v high -pix_fmt yuv420p \
     -b:v "${VIDEO_KBPS}k" -maxrate "${VIDEO_KBPS}k" -bufsize "$((VIDEO_KBPS * 2))k" \
     -g "$GOP" -keyint_min "$GOP" -sc_threshold 0 \
