@@ -41,6 +41,22 @@ pactl load-module module-null-sink sink_name=tvout rate=44100 channels=2 sink_pr
 pactl set-default-sink tvout
 log "Áudio virtual pronto"
 
+# Garante Xvfb :99 ativo
+iniciar_xvfb() {
+  if ! xdpyinfo -display "$DISPLAY" >/dev/null 2>&1; then
+    pkill -x Xvfb 2>/dev/null || true
+    rm -f /tmp/.X99-lock /tmp/.X11-unix/X99
+    Xvfb "$DISPLAY" -screen 0 "${WIDTH}x${HEIGHT}x24" -nolisten tcp >/tmp/xvfb.log 2>&1 &
+    for _ in $(seq 1 50); do
+      xdpyinfo -display "$DISPLAY" >/dev/null 2>&1 && break
+      sleep 0.2
+    done
+  fi
+}
+
+iniciar_xvfb
+log "Tela virtual ${WIDTH}x${HEIGHT} pronta"
+
 # 3) Chromium em tela cheia. Só abre quando a TV responde; se ela cair e voltar, reabre sozinho.
 aguardar_tv() {
   until curl -fsS -o /dev/null --max-time 3 "$TV_URL"; do
@@ -52,6 +68,8 @@ aguardar_tv() {
 (
   while true; do
     aguardar_tv
+    iniciar_xvfb
+    rm -rf /tmp/chromium-profile/Singleton*
     log "Abrindo $TV_URL"
     chromium \
    --no-sandbox --disable-dev-shm-usage --disable-gpu \
