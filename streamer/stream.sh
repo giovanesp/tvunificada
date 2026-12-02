@@ -108,15 +108,15 @@ TUNE=()
 while true; do
   log "Iniciando transmissão para ${#TARGETS[@]} destino(s)"
   ffmpeg -hide_banner -loglevel warning -nostdin \
-    -probesize 32M -thread_queue_size 4096 -use_wallclock_as_timestamps 1 -f x11grab -framerate "$FPS" -video_size "${WIDTH}x${HEIGHT}" -draw_mouse 0 -i "${DISPLAY}.0" \
-    -thread_queue_size 4096 -use_wallclock_as_timestamps 1 -f pulse -i tvout.monitor \
-    -map 0:v:0 -map 1:a:0 \
-    -af "aresample=async=1000:min_hard_comp=0.100000:first_pts=0" \
-    -c:v libx264 -preset "$X264_PRESET" "${TUNE[@]}" -profile:v high -pix_fmt yuv420p \
-    -b:v "${VIDEO_KBPS}k" -maxrate "${VIDEO_KBPS}k" -bufsize "$((VIDEO_KBPS * 2))k" \
-    -g "$GOP" -keyint_min "$GOP" -sc_threshold 0 \
-    -c:a aac -b:a "${AUDIO_KBPS}k" -ar 44100 -ac 2 \
-    "${OUT[@]}"
+  -thread_queue_size 4096 -f x11grab -framerate "$FPS" -video_size "${WIDTH}x${HEIGHT}" -draw_mouse 0 -i "${DISPLAY}.0" \
+  -thread_queue_size 4096 -f pulse -i tvout.monitor \
+  -map 0:v:0 -map 1:a:0 \
+  -af "aresample=async=1:first_pts=0" \
+  -c:v libx264 -preset "$X264_PRESET" "${TUNE[@]}" -profile:v high -pix_fmt yuv420p \
+  -b:v "${VIDEO_KBPS}k" -maxrate "${VIDEO_KBPS}k" -bufsize "$((VIDEO_KBPS * 2))k" \
+  -g "$GOP" -keyint_min "$GOP" -sc_threshold 0 \
+  -c:a aac -b:a "${AUDIO_KBPS}k" -ar 44100 -ac 2 \
+  "${OUT[@]}"
   log "ffmpeg encerrou (código $?). Nova tentativa em 5s..."
   sleep 5
 done
