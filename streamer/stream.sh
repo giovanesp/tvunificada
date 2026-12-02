@@ -54,19 +54,18 @@ aguardar_tv() {
     aguardar_tv
     log "Abrindo $TV_URL"
     chromium \
-    --no-sandbox --disable-dev-shm-usage --disable-gpu \
-    --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader \
-    --kiosk --start-fullscreen \
-    --window-position=0,0 --window-size="${WIDTH},${HEIGHT}" \
-    --force-device-scale-factor=1 --hide-scrollbars \
-    --user-data-dir=/tmp/chromium-profile \
-    --autoplay-policy=no-user-gesture-required \
-    --noerrdialogs --disable-infobars --disable-session-crashed-bubble \
-    --no-first-run --no-default-browser-check \
-    --lang=pt-BR --disable-features=Translate,TranslateUI,MediaRouter,Vulkan \
-    --disable-background-timer-throttling --disable-renderer-backgrounding \
-    ${CHROMIUM_FLAGS:-} \
-    "$TV_URL" >>/tmp/chromium.log 2>&1
+   --no-sandbox --disable-dev-shm-usage --disable-gpu \
+   --kiosk --start-fullscreen \
+   --window-position=0,0 --window-size="${WIDTH},${HEIGHT}" \
+   --force-device-scale-factor=1 --hide-scrollbars \
+   --user-data-dir=/tmp/chromium-profile \
+   --autoplay-policy=no-user-gesture-required \
+   --noerrdialogs --disable-infobars --disable-session-crashed-bubble \
+   --no-first-run --no-default-browser-check \
+   --lang=pt-BR --disable-features=Translate,TranslateUI,MediaRouter,Vulkan \
+   --disable-background-timer-throttling --disable-renderer-backgrounding \
+   ${CHROMIUM_FLAGS:-} \
+   "$TV_URL" >>/tmp/chromium.log 2>&1
     log "Chromium encerrou. Reabrindo em 3s..."
     sleep 3
   done
