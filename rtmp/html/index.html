@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="pt-BR" translate="no">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="google" content="notranslate" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Transmissão Corporativa</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            background: #000;
+            color: #fff;
+            font-family: Arial, Helvetica, sans-serif;
+            overflow: hidden;
+        }
+
+        #wrap-stream,
+        #sem-sinal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+        }
+
+        #wrap-stream {
+            display: none;
+            z-index: 10;
+        }
+
+        /* Tela mostrada quando nenhum canal (curso / canal2) está no ar */
+        #sem-sinal {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            z-index: 5;
+            padding: 24px;
+        }
+
+        #sem-sinal .titulo {
+            font-size: clamp(1.6rem, 4vw, 3.5rem);
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        #sem-sinal .sub {
+            margin-top: 14px;
+            font-size: clamp(1rem, 1.6vw, 1.5rem);
+            color: #9ca3af;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            border: 0;
+            background: #000;
+        }
+
+        video {
+            object-fit: contain;
+        }
+
+        #controles {
+            position: fixed;
+            bottom: 16px;
+            left: 16px;
+            right: 16px;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 10px 16px;
+            border-radius: 6px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 20;
+            opacity: 1;
+            transition: opacity 0.25s ease;
+        }
+
+        #controles.oculto {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        body.sem-cursor {
+            cursor: none;
+        }
+
+        /* Aviso grande quando o navegador bloqueou o som (clicar em qualquer lugar ativa) */
+        #aviso-som {
+            display: none;
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 30;
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            border: 2px solid #fff;
+            border-radius: 8px;
+            padding: 12px 18px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .status-box {
+            display: flex;
+            align-items: center;
+            font-size: 14px;
+            color: #e5e7eb;
+        }
+
+        .dot {
+            display: inline-block;
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            margin-right: 8px;
+            background: #22c55e;
+        }
+
+        .dot.espera {
+            background: #f59e0b;
+        }
+
+        .acoes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+
+        button {
+            background: #374151;
+            color: #fff;
+            border: none;
+            padding: 8px 12px;
+            font-size: 13px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        button.ativo {
+            background: #2563eb;
+            font-weight: bold;
+        }
+
+        button.primario {
+            background: #16a34a;
+        }
+
+        button:focus,
+        button:hover {
+            outline: 2px solid #fff;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="sem-sinal">
+        <div class="titulo">Aguardando sinal...</div>
+        <div class="sub">A transmissão começa automaticamente quando houver conteúdo.</div>
+    </div>
+
+    <div id="wrap-stream">
+        <video id="video" autoplay playsinline disablepictureinpicture></video>
+    </div>
+
+    <button type="button" id="aviso-som" onclick="ativarSom()">🔊 Clique para ativar o som</button>
+
+    <div id="controles">
+        <div class="status-box">
+            <span class="dot espera" id="dot"></span>
+            <span id="status">Carregando...</span>
+        </div>
+        <div class="acoes">
+            <button type="button" id="btn-auto" class="ativo" onclick="selecionarCanal('auto')">Auto</button>
+            <button type="button" id="btn-curso" onclick="selecionarCanal('curso')">Curso</button>
+            <button type="button" id="btn-canal2" onclick="selecionarCanal('canal2')">Canal 2</button>
+            <button type="button" class="primario" onclick="ativarSom()">Ativar Som</button>
+            <button type="button" onclick="telaCheia()">Tela Cheia</button>
+            <button type="button" onclick="recarregarAtual()">Recarregar</button>
+            <button type="button" onclick="esconderControles()">Ocultar</button>
+        </div>
+    </div>
+
+    <script src="/hls.min.js"></script>
+    <script>
+        var STATUS_URL = "/status";
+        var STREAMS = {
+            curso: "/hls/curso.m3u8",
+            canal2: "/hls/canal2.m3u8"
+        };
+        var ROTULOS = {
+            curso: "Canal Curso ao vivo",
+            canal2: "Canal 2 ao vivo"
+        };
+
+        var wrapStream = document.getElementById("wrap-stream");
+        var semSinal = document.getElementById("sem-sinal");
+        var video = document.getElementById("video");
+        var statusEl = document.getElementById("status");
+        var dotEl = document.getElementById("dot");
+
+        var hls = null;
+        var escolhaManual = "auto";   // auto | curso | canal2
+        var streamAtual = null;       // URL HLS em exibição (null = nenhuma)
+        var canalAtual = null;        // "curso" | "canal2" | null
+        var pendenteAlvo = "";        // troca aguardando confirmação (evita "vai e volta")
+        var pendenteContagem = 0;
+        var ultimoRecoverMedia = 0;
+        var trocaImediata = false;
+        var avisoSom = document.getElementById("aviso-som");
+        var rotuloAtual = "";
+        var timerInatividade = null;
+        var timerRetryHls = null;
+        var usuarioInteragiu = false;
+
+        function setStatus(texto, aguardando) {
+            statusEl.innerHTML = texto;
+            dotEl.className = aguardando ? "dot espera" : "dot";
+        }
+
+        function atualizarAvisoSom() {
+            var mostrar = !!streamAtual && (video.muted || video.volume === 0);
+            avisoSom.style.display = mostrar ? "block" : "none";
+        }
+
+        function esconderControles() {
+            var c = document.getElementById("controles");
+            if (c) c.className = "oculto";
+            if (document.body) document.body.className = "sem-cursor";
+        }
+
+        function mostrarControles() {
+            var c = document.getElementById("controles");
+            if (c) c.className = "";
+            if (document.body) document.body.className = "";
+            if (timerInatividade) clearTimeout(timerInatividade);
+            timerInatividade = setTimeout(esconderControles, 5000);
+        }
+
+        function atualizarBotoes() {
+            var ids = ["auto", "curso", "canal2"];
+            for (var i = 0; i < ids.length; i++) {
+                var el = document.getElementById("btn-" + ids[i]);
+                if (el) el.className = (escolhaManual === ids[i]) ? "ativo" : "";
+            }
+        }
+
+        function limparTimersHls() {
+            if (timerRetryHls) {
+                clearTimeout(timerRetryHls);
+                timerRetryHls = null;
+            }
+        }
+
+        function destruirPlayerHls() {
+            limparTimersHls();
+            if (hls) {
+                try { hls.destroy(); } catch (e) { }
+                hls = null;
+            }
+            try {
+                video.pause();
+                video.removeAttribute("src");
+                video.load();
+            } catch (e) { }
+        }
+
+        function tentarPlayVideo() {
+            setTimeout(atualizarAvisoSom, 500);
+            video.muted = false;
+            video.volume = 1.0;
+            try {
+                var p = video.play();
+                if (p && typeof p.catch === "function") {
+                    p.catch(function () {
+                        video.muted = true;
+                        var p2 = video.play();
+                        if (p2 && typeof p2.catch === "function") {
+                            p2.catch(function () { });
+                        }
+                    });
+                }
+            } catch (e) { }
+        }
+
+        function selecionarCanal(canal) {
+            usuarioInteragiu = true;
+            escolhaManual = canal;
+            pendenteAlvo = "";
+            pendenteContagem = 0;
+            trocaImediata = true;
+            atualizarBotoes();
+            mostrarControles();
+            checarStatus();
+        }
+
+        // Nenhum canal no ar: para o player e mostra a tela de espera
+        function mostrarSemSinal(titulo, sub) {
+            if (streamAtual) {
+                destruirPlayerHls();
+                streamAtual = null;
+                canalAtual = null;
+            }
+            atualizarAvisoSom();
+            wrapStream.style.display = "none";
+            semSinal.style.display = "flex";
+            semSinal.querySelector(".titulo").innerHTML = titulo;
+            semSinal.querySelector(".sub").innerHTML = sub;
+            setStatus(titulo, true);
+        }
+
+        function mostrarHls(canal) {
+            var url = STREAMS[canal];
+            var rotulo = ROTULOS[canal] + (escolhaManual === "auto" ? " (Auto)" : "");
+
+            semSinal.style.display = "none";
+            wrapStream.style.display = "block";
+            rotuloAtual = rotulo;
+
+            if (streamAtual !== url) {
+                streamAtual = url;
+                canalAtual = canal;
+                setStatus(rotulo + " — carregando sinal...", true);
+                iniciarHls(url);
+                return;
+            }
+
+            if (video.paused && video.readyState >= 2) {
+                tentarPlayVideo();
+            } else if (video.muted && usuarioInteragiu) {
+                video.muted = false;
+                video.volume = 1.0;
+            }
+
+            var som = video.muted ? " — clique na tela para ativar o som" : " — áudio ativo";
+            setStatus(rotulo + som, false);
+            atualizarAvisoSom();
+        }
+
+        function agendarRetry(url) {
+            limparTimersHls();
+            timerRetryHls = setTimeout(function () {
+                if (streamAtual === url) {
+                    iniciarHls(url);
+                }
+            }, 1500);
+        }
+
+        function iniciarHls(url) {
+            destruirPlayerHls();
+            video.muted = false;
+            video.volume = 1.0;
+            video.playsInline = true;
+
+            if (window.Hls && window.Hls.isSupported()) {
+                hls = new window.Hls({
+                    // Segmentos de 2s: fica ~3 segmentos (≈6s) atrás do ao vivo.
+                    // Para menos atraso diminua para 2 (≈4s); mais estável: aumente para 4.
+                    liveSyncDurationCount: 3,
+                    liveMaxLatencyDurationCount: 10,   // só "pula" se passar de ~20s
+                    maxLiveSyncPlaybackRate: 1.06,     // alcança o ao vivo acelerando de leve, sem pulo
+                    lowLatencyMode: false,
+                    enableWorker: true,
+                    maxBufferLength: 12,
+                    maxMaxBufferLength: 20,
+                    backBufferLength: 10,
+                    nudgeMaxRetry: 10,
+                    fragLoadingTimeOut: 12000,
+                    manifestLoadingTimeOut: 8000,
+                    manifestLoadingRetryDelay: 1000,
+                    manifestLoadingMaxRetry: 10,
+                    levelLoadingRetryDelay: 1000,
+                    levelLoadingMaxRetry: 10,
+                    fragLoadingRetryDelay: 1000,
+                    fragLoadingMaxRetry: 10,
+                    xhrSetup: function (xhr, reqUrl) {
+                        if (reqUrl.indexOf(".m3u8") !== -1) {
+                            var sep = reqUrl.indexOf("?") === -1 ? "?" : "&";
+                            xhr.open("GET", reqUrl + sep + "_t=" + new Date().getTime(), true);
+                        }
+                    }
+                });
+
+                hls.attachMedia(video);
+                hls.loadSource(url);
+
+                hls.on(window.Hls.Events.MANIFEST_PARSED, function () {
+                    tentarPlayVideo();
+                });
+
+                hls.on(window.Hls.Events.FRAG_BUFFERED, function () {
+                    if (video.paused) {
+                        tentarPlayVideo();
+                    }
+                    if (streamAtual === url) {
+                        var som = video.muted ? " — clique na tela para ativar o som" : " — áudio ativo";
+                        setStatus(rotuloAtual + som, false);
+                        atualizarAvisoSom();
+                    }
+                });
+
+                hls.on(window.Hls.Events.ERROR, function (event, data) {
+                    if (!data || !data.fatal || streamAtual !== url) return;
+                    var agora = new Date().getTime();
+                    if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR && agora - ultimoRecoverMedia > 8000) {
+                        // erro de decodificação: tenta recuperar sem interromper a imagem
+                        ultimoRecoverMedia = agora;
+                        try { hls.recoverMediaError(); return; } catch (e) { }
+                    }
+                    agendarRetry(url);
+                });
+            } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+                video.src = url + "?_t=" + new Date().getTime();
+                video.onloadedmetadata = function () {
+                    tentarPlayVideo();
+                };
+                video.onerror = function () {
+                    if (streamAtual === url) {
+                        agendarRetry(url);
+                    }
+                };
+            } else {
+                video.src = url;
+                tentarPlayVideo();
+            }
+        }
+
+        function ativarSom() {
+            usuarioInteragiu = true;
+            video.muted = false;
+            video.volume = 1.0;
+            tentarPlayVideo();
+            mostrarControles();
+            checarStatus();
+        }
+
+        function telaCheia() {
+            usuarioInteragiu = true;
+            var el = document.documentElement;
+            try {
+                if (el.requestFullscreen) el.requestFullscreen();
+                else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+                else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+            } catch (e) { }
+            mostrarControles();
+        }
+
+        function recarregarAtual() {
+            usuarioInteragiu = true;
+            if (streamAtual) {
+                iniciarHls(streamAtual);
+            } else {
+                checarStatus();
+            }
+            mostrarControles();
+        }
+
+        // Decide o que exibir. Prioridade no modo Auto: curso > canal2.
+        // Para manter a exibição contínua (como TV aberta), só abandona o que está
+        // no ar depois de confirmar a mudança em 2 consultas seguidas (~6s),
+        // exceto quando o CURSO entra no ar (preferência) ou quando o usuário escolhe.
+        function aplicarEstado(dados) {
+            // Falha ao consultar o /status: mantém o que já está no ar
+            if (dados === null) {
+                if (!streamAtual) {
+                    mostrarSemSinal("Sem conexão com o servidor", "Tentando novamente...");
+                }
+                return;
+            }
+
+            var cursoLive = !!dados.curso;
+            var canal2Live = !!dados.canal2;
+            var alvo = null;
+
+            if (escolhaManual === "curso") {
+                alvo = cursoLive ? "curso" : null;
+            } else if (escolhaManual === "canal2") {
+                alvo = canal2Live ? "canal2" : null;
+            } else {
+                alvo = cursoLive ? "curso" : (canal2Live ? "canal2" : null);
+            }
+
+            // Já está exibindo o canal certo
+            if (alvo && alvo === canalAtual) {
+                pendenteAlvo = "";
+                pendenteContagem = 0;
+                trocaImediata = false;
+                mostrarHls(alvo);
+                return;
+            }
+
+            // Algo no ar e a decisão mudou: confirma antes de trocar
+            var imediato = trocaImediata || canalAtual === null || alvo === "curso";
+            if (!imediato) {
+                var chave = alvo || "nenhum";
+                if (pendenteAlvo !== chave) {
+                    pendenteAlvo = chave;
+                    pendenteContagem = 0;
+                }
+                pendenteContagem++;
+                var precisa = alvo ? 2 : 3;   // para ficar sem sinal exige mais confirmação
+                if (pendenteContagem < precisa) return;
+            }
+
+            pendenteAlvo = "";
+            pendenteContagem = 0;
+            trocaImediata = false;
+
+            if (alvo) {
+                mostrarHls(alvo);
+            } else if (escolhaManual === "auto") {
+                mostrarSemSinal("Aguardando sinal...", "A transmissão começa automaticamente quando houver conteúdo.");
+            } else {
+                mostrarSemSinal(
+                    (escolhaManual === "curso" ? "Canal Curso" : "Canal 2") + " sem sinal",
+                    "Aguardando o canal escolhido. Use \"Auto\" para exibir o que estiver no ar."
+                );
+            }
+        }
+
+        function checarStatus() {
+            var xhr = new XMLHttpRequest();
+            xhr.open("GET", STATUS_URL + "?_=" + (new Date()).getTime(), true);
+            xhr.timeout = 3000;
+            xhr.onreadystatechange = function () {
+                if (xhr.readyState === 4) {
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                        try {
+                            aplicarEstado(JSON.parse(xhr.responseText));
+                            return;
+                        } catch (e) { }
+                    }
+                    aplicarEstado(null);
+                }
+            };
+            xhr.onerror = function () { aplicarEstado(null); };
+            xhr.ontimeout = function () { aplicarEstado(null); };
+            xhr.send(null);
+        }
+
+        video.addEventListener("volumechange", atualizarAvisoSom, false);
+
+        function registrarPrimeiraInteracao() {
+            usuarioInteragiu = true;
+            if (streamAtual && video.muted) {
+                video.muted = false;
+                video.volume = 1.0;
+                tentarPlayVideo();
+            }
+        }
+
+        // Vigia: se a imagem congelar por 15s, recarrega o player
+        var ultimoTempo = -1;
+        var ultimoMovimento = new Date().getTime();
+        setInterval(function () {
+            if (!streamAtual || video.paused) {
+                ultimoTempo = -1;
+                ultimoMovimento = new Date().getTime();
+                return;
+            }
+            if (video.currentTime !== ultimoTempo) {
+                ultimoTempo = video.currentTime;
+                ultimoMovimento = new Date().getTime();
+                return;
+            }
+            if (new Date().getTime() - ultimoMovimento > 15000) {
+                ultimoMovimento = new Date().getTime();
+                iniciarHls(streamAtual);
+            }
+        }, 5000);
+
+        var evs = ["mousemove", "mousedown", "touchstart", "touchmove", "keydown"];
+        for (var i = 0; i < evs.length; i++) {
+            document.addEventListener(evs[i], mostrarControles, false);
+        }
+        var evsInteracao = ["click", "touchstart", "keydown"];
+        for (var j = 0; j < evsInteracao.length; j++) {
+            document.addEventListener(evsInteracao[j], registrarPrimeiraInteracao, false);
+        }
+
+        mostrarControles();
+        checarStatus();
+        setInterval(checarStatus, 3000);
+    </script>
+</body>
+
+</html>

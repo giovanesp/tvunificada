@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cortezia Agro - TV Institucional</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f4f6f9;
+            color: #333;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        /* LOGIN OVERLAY */
+        .login-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #88b0f1 0%, #5fa24b 100%);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .login-box {
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+        }
+
+        .login-box h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .login-input {
+            width: 100%;
+            padding: 12px 15px;
+            margin-bottom: 15px;
+            border: 2px solid #eee;
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        .login-input:focus {
+            border-color: #5fa24b;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 12px;
+            font-size: 1rem;
+            background: #5fa24b;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .login-btn:hover {
+            background: #4a8539;
+        }
+
+        .error-msg {
+            color: #dc3545;
+            margin-top: 12px;
+            display: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        /* DASHBOARD PRINCIPAL (Oculto até autenticar) */
+        #mainContainer {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+            width: 100%;
+        }
+
+        /* HEADER FIXO NO TOPO */
+        header {
+            flex-shrink: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            background: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        h1 {
+            font-size: 1.4rem;
+            color: #2c3e50;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .btn {
+            background: #5fa24b;
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+
+        .btn-link {
+            background: #1e3a8a;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        /* TABELA COM SCROLL INTERNO */
+        .table-container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+            flex: 1;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th,
+        td {
+            padding: 10px 16px;
+            font-size: 0.95rem;
+            vertical-align: middle;
+        }
+
+        th {
+            background: #2c3e50;
+            color: white;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 0.5px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        tr {
+            transition: background 0.2s;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #f8fafc;
+        }
+
+        tr.active-row {
+            background: #eef4ff !important;
+            box-shadow: inset 4px 0 0 #667eea;
+            font-weight: 600;
+        }
+
+        tr[draggable="true"] {
+            cursor: grab;
+        }
+
+        tr[draggable="true"]:active {
+            cursor: grabbing;
+        }
+
+        tr.dragging {
+            opacity: 0.4;
+            background: #cbd5e1 !important;
+        }
+
+        .drag-handle {
+            cursor: grab;
+            color: #888;
+            font-weight: bold;
+            text-align: center;
+            user-select: none;
+        }
+
+        .badge-type {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .type-image { background: #e0f2fe; color: #0369a1; }
+        .type-video { background: #fae8ff; color: #86198f; }
+        .type-youtube { background: #fee2e2; color: #991b1b; }
+        .type-website { background: #dbeafe; color: #1e40af; }
+        .type-text { background: #fef3c7; color: #92400e; }
+        .type-feed { background: #d1fae5; color: #065f46; }
+
+        .preview-cell {
+            max-width: 250px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: #555;
+        }
+
+        /* PRÉ-VISUALIZAÇÃO (miniatura 16:9) */
+        .thumb {
+            position: relative;
+            width: 128px;
+            height: 72px;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #1f2937;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .thumb img,
+        .thumb video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            pointer-events: none;
+        }
+
+        .thumb.is-video {
+            cursor: pointer;
+        }
+
+        .thumb .play-mark {
+            position: absolute;
+            right: 5px;
+            bottom: 5px;
+            background: rgba(0, 0, 0, 0.65);
+            color: #fff;
+            font-size: 0.65rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            pointer-events: none;
+        }
+
+        .thumb.is-video:hover .play-mark {
+            display: none;
+        }
+
+        .thumb-text {
+            width: 100%;
+            height: 100%;
+            padding: 6px 8px;
+            font-size: 0.7rem;
+            line-height: 1.25;
+            font-weight: 600;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            word-break: break-word;
+        }
+
+        .thumb-icon {
+            color: #e5e7eb;
+            font-size: 0.72rem;
+            text-align: center;
+            padding: 4px;
+            line-height: 1.3;
+        }
+
+        .thumb-icon b {
+            display: block;
+            font-size: 1.5rem;
+            margin-bottom: 2px;
+        }
+
+        .thumb-missing {
+            color: #9ca3af;
+            font-size: 0.7rem;
+            text-align: center;
+        }
+
+        /* DURAÇÃO + SUGESTÃO */
+        .dur-cell {
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .dur-hint {
+            margin-top: 4px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            min-height: 14px;
+            color: #888;
+        }
+
+        .dur-hint.warn {
+            color: #b45309;
+            cursor: pointer;
+            text-decoration: underline dotted;
+        }
+
+        .dur-hint.ok { color: #15803d; }
+        .dur-hint.extra { color: #6b7280; cursor: pointer; text-decoration: underline dotted; }
+
+        .action-btns {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+        }
+
+        .action-btns button {
+            padding: 6px 10px;
+            font-size: 0.8rem;
+            border-radius: 6px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #777;
+        }
+
+        /* MODAL */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 540px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            max-height: 92vh;
+            overflow-y: auto;
+        }
+
+        .modal h2 {
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #444;
+        }
+
+        .form-group input[type="text"],
+        .form-group input[type="number"],
+        .form-group input[type="file"],
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: #5fa24b;
+        }
+
+        .color-pickers {
+            display: flex;
+            gap: 15px;
+        }
+
+        .color-field {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .color-field input[type="color"] {
+            width: 100%;
+            height: 40px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            cursor: pointer;
+            padding: 2px;
+            background: white;
+        }
+
+        /* Pré-visualização dentro do modal */
+        .modal-preview {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 18px;
+        }
+
+        .modal-preview .thumb {
+            width: 100%;
+            max-width: 320px;
+            height: auto;
+            aspect-ratio: 16 / 9;
+        }
+
+        .modal-preview .thumb-text {
+            font-size: 1rem;
+            padding: 14px;
+        }
+
+        .modal-preview .thumb.is-video .play-mark { display: none; }
+
+        .suggest-row {
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.82rem;
+            color: #555;
+            min-height: 28px;
+        }
+
+        .suggest-row button {
+            border: none;
+            background: #e0f2fe;
+            color: #0369a1;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- TELA DE LOGIN -->
+    <div id="loginOverlay" class="login-overlay">
+        <div class="login-box">
+            <h2>Acesso Restrito</h2>
+            <input type="password" id="passwordInput" class="login-input" placeholder="Digite a senha..."
+                onkeypress="checkEnter(event)">
+            <button onclick="doLogin()" class="login-btn">Entrar</button>
+            <div id="loginError" class="error-msg">Senha incorreta!</div>
+        </div>
+    </div>
+
+    <!-- PAINEL ADMINISTRATIVO (PRINCIPAL) -->
+    <div id="mainContainer">
+        <header>
+            <h1>Cortezia Agro - TV Institucional</h1>
+            <div class="header-actions">
+                <a class="btn btn-link" href="./" target="_blank" title="Abrir Tela Pública da TV">Ver TV Pública</a>
+                <button class="btn btn-link" onclick="abrirAoVivo()" title="Abrir a transmissão ao vivo (curso / canal 2)">Ver ao vivo</button>
+                <button class="btn" onclick="openModal()">+ Novo Conteúdo</button>
+                <button class="btn btn-danger" onclick="doLogout()" title="Sair do Admin">Sair</button>
+            </div>
+        </header>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 40px;">↕</th>
+                        <th style="width: 60px;">#</th>
+                        <th style="width: 160px;">Pré-visualização</th>
+                        <th style="width: 110px;">Tipo</th>
+                        <th>Conteúdo / URL / Mensagem</th>
+                        <th style="width: 140px; text-align: center;">Duração</th>
+                        <th style="width: 100px; text-align: center;">Posição</th>
+                        <th style="width: 120px; text-align: center;">Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="contentTableBody">
+                    <tr>
+                        <td colspan="8" class="empty-state">Carregando conteúdos...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- MODAL DE CADASTRO / EDIÇÃO -->
+    <div id="contentModal" class="modal-overlay">
+        <div class="modal">
+            <h2 id="modalTitle">Novo Conteúdo</h2>
+            <form id="contentForm" onsubmit="saveContent(event)">
+                <input type="hidden" id="editIndex" value="">
+
+                <div class="modal-preview" id="modalPreview"></div>
+
+                <div class="form-group">
+                    <label>Tipo de Conteúdo</label>
+                    <select id="type" onchange="toggleFields(); onSourceChanged()" required>
+                        <option value="image">Imagem Local (Upload)</option>
+                        <option value="video">Vídeo Local (Upload)</option>
+                        <option value="youtube">YouTube / URL</option>
+                        <option value="website">Site Completo</option>
+                        <option value="text">Mensagem de Texto</option>
+                        <option value="feed">Feed RSS</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="groupFile" style="display:none;">
+                    <label>Arquivo de Mídia</label>
+                    <input type="file" id="fileValue" accept="image/*,video/*" onchange="onSourceChanged()">
+                    <small style="color:#666;">Selecione uma imagem ou vídeo do computador.</small>
+                </div>
+
+                <div class="form-group" id="groupSrc">
+                    <label id="labelSrc">URL de Destino</label>
+                    <input type="text" id="srcValue" placeholder="https://exemplo.com" oninput="onSourceChangedDebounced()">
+                </div>
+
+                <div class="form-group" id="groupMessage" style="display:none;">
+                    <label>Mensagem</label>
+                    <textarea id="messageValue" rows="3" placeholder="Digite o texto da mensagem..." oninput="onSourceChangedDebounced()"></textarea>
+                </div>
+
+                <div class="form-group" id="groupColors" style="display:none;">
+                    <label>Cores de Exibição</label>
+                    <div class="color-pickers">
+                        <div class="color-field">
+                            <label style="font-size: 0.8rem; color: #666;">Fundo da Tela</label>
+                            <input type="color" id="bgColorValue" value="#002d4b" oninput="updateModalPreview()">
+                        </div>
+                        <div class="color-field">
+                            <label style="font-size: 0.8rem; color: #666;">Cor do Texto</label>
+                            <input type="color" id="textColorValue" value="#ffffff" oninput="updateModalPreview()">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Duração (milisegundos)</label>
+                    <input type="number" id="duration" value="5000" min="1000" step="500" required>
+                    <small style="color:#666;">Ex: 5000 = 5 segundos</small>
+                    <div class="suggest-row" id="suggestRow"></div>
+                </div>
+
+                <div class="form-group">
+                    <label>Posição de Exibição</label>
+                    <select id="position">
+                        <option value="main">Principal</option>
+                        <option value="footer">Rodapé</option>
+                    </select>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+                    <button type="submit" class="btn">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let config = [];
+        let currentIndex = 0;
+        let timer = null;
+
+        /* =========================================================
+         * UTILITÁRIOS
+         * ========================================================= */
+        function esc(s) {
+            return String(s == null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function fmtMs(ms) {
+            const s = Math.round(ms / 100) / 10;
+            if (s < 60) return `${s}s`;
+            const m = Math.floor(s / 60);
+            const r = Math.round(s - m * 60);
+            return `${m}min ${r}s`;
+        }
+
+        // arredonda para cima em múltiplos de 500ms (+ folga opcional)
+        function roundUp500(ms, extra = 0) {
+            return Math.ceil((ms + extra) / 500) * 500;
+        }
+
+        function getYouTubeId(url) {
+            if (!url) return null;
+            const m = String(url).match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+            return m ? m[1] : null;
+        }
+
+        function getHost(url) {
+            try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url || ''; }
+        }
+
+        /* =========================================================
+         * PRÉ-VISUALIZAÇÃO
+         * item: { type, src, message, bgColor, textColor }
+         * ========================================================= */
+        function previewHTML(item) {
+            const src = item.src || item.url || '';
+            switch (item.type) {
+                case 'image':
+                    return src
+                        ? `<div class="thumb"><img loading="lazy" src="${esc(src)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'thumb-missing',textContent:'Arquivo não encontrado'}))"></div>`
+                        : `<div class="thumb"><div class="thumb-missing">Sem imagem</div></div>`;
+                case 'video':
+                    return src
+                        ? `<div class="thumb is-video" onmouseenter="this.querySelector('video').play().catch(()=>{})" onmouseleave="const v=this.querySelector('video');v.pause();v.currentTime=0.1;">
+                               <video muted loop playsinline preload="metadata" src="${esc(src)}#t=0.1"></video>
+                               <span class="play-mark">▶ passe o mouse</span>
+                           </div>`
+                        : `<div class="thumb"><div class="thumb-missing">Sem vídeo</div></div>`;
+                case 'youtube': {
+                    const id = getYouTubeId(src);
+                    return id
+                        ? `<div class="thumb"><img loading="lazy" src="https://img.youtube.com/vi/${id}/mqdefault.jpg" alt="">
+                               <span class="play-mark">▶ YouTube</span></div>`
+                        : `<div class="thumb"><div class="thumb-icon"><b>▶</b>${esc(getHost(src)) || 'URL'}</div></div>`;
+                }
+                case 'text': {
+                    const bg = item.bgColor || '#002d4b';
+                    const fg = item.textColor || '#ffffff';
+                    return `<div class="thumb" style="background:${esc(bg)}"><div class="thumb-text" style="color:${esc(fg)}">${esc(item.message || '')}</div></div>`;
+                }
+                case 'website':
+                    return `<div class="thumb" style="background:#1e3a8a"><div class="thumb-icon"><b>🌐</b>${esc(getHost(src))}</div></div>`;
+                case 'feed':
+                    return `<div class="thumb" style="background:#065f46"><div class="thumb-icon"><b>📰</b>Feed RSS<br>${esc(getHost(src))}</div></div>`;
+                default:
+                    return `<div class="thumb"><div class="thumb-missing">—</div></div>`;
+            }
+        }
+
+        /* =========================================================
+         * DURAÇÃO REAL DO CONTEÚDO (vídeo local / YouTube)
+         * ========================================================= */
+        const durationCache = {};     // chave -> ms (ou 0 se falhou)
+        const durationPending = {};   // chave -> Promise
+
+        function getVideoDuration(src) {
+            return new Promise(resolve => {
+                const v = document.createElement('video');
+                v.preload = 'metadata';
+                v.muted = true;
+                const done = (ms) => { v.removeAttribute('src'); v.load(); resolve(ms); };
+                v.onloadedmetadata = () => done(isFinite(v.duration) ? Math.round(v.duration * 1000) : 0);
+                v.onerror = () => done(0);
+                setTimeout(() => done(0), 15000);
+                v.src = src;
+            });
+        }
+
+        function loadYTApi() {
+            if (window.YT && window.YT.Player) return Promise.resolve();
+            if (window._ytApiPromise) return window._ytApiPromise;
+            window._ytApiPromise = new Promise(resolve => {
+                const prev = window.onYouTubeIframeAPIReady;
+                window.onYouTubeIframeAPIReady = () => { if (prev) prev(); resolve(); };
+                const s = document.createElement('script');
+                s.src = 'https://www.youtube.com/iframe_api';
+                s.onerror = () => resolve();
+                document.head.appendChild(s);
+            });
+            return window._ytApiPromise;
+        }
+
+        // Fila: um player do YouTube por vez
+        let ytQueue = Promise.resolve();
+        function getYouTubeDuration(id) {
+            ytQueue = ytQueue.then(() => new Promise(async resolve => {
+                await loadYTApi();
+                if (!(window.YT && window.YT.Player)) return resolve(0);
+
+                let host = document.getElementById('ytHidden');
+                if (!host) {
+                    host = document.createElement('div');
+                    host.id = 'ytHidden';
+                    host.style.cssText = 'position:fixed;left:-9999px;top:0;width:200px;height:120px;';
+                    document.body.appendChild(host);
+                }
+                const slot = document.createElement('div');
+                host.appendChild(slot);
+
+                let finished = false;
+                let player;
+                const finish = (ms) => {
+                    if (finished) return;
+                    finished = true;
+                    try { player.destroy(); } catch { }
+                    resolve(ms);
+                };
+                setTimeout(() => finish(0), 12000);
+
+                player = new YT.Player(slot, {
+                    videoId: id,
+                    width: 200, height: 120,
+                    playerVars: { controls: 0, mute: 1 },
+                    events: {
+                        onReady: () => {
+                            let tries = 0;
+                            const poll = setInterval(() => {
+                                const d = player.getDuration ? player.getDuration() : 0;
+                                if (d > 0) { clearInterval(poll); finish(Math.round(d * 1000)); }
+                                else if (++tries > 20) { clearInterval(poll); finish(0); }
+                            }, 400);
+                        },
+                        onError: () => finish(0)
+                    }
+                });
+            }));
+            return ytQueue;
+        }
+
+        // Retorna a duração real em ms (0 = desconhecida). Só para vídeo e YouTube.
+        function getRealDuration(item) {
+            let key, fn;
+            if (item.type === 'video' && (item.src || item.url)) {
+                const src = item.src || item.url;
+                key = 'v:' + src;
+                fn = () => getVideoDuration(src);
+            } else if (item.type === 'youtube') {
+                const id = getYouTubeId(item.src || item.url);
+                if (!id) return Promise.resolve(0);
+                key = 'y:' + id;
+                fn = () => getYouTubeDuration(id);
+            } else {
+                return Promise.resolve(0);
+            }
+            if (key in durationCache) return Promise.resolve(durationCache[key]);
+            if (!durationPending[key]) {
+                durationPending[key] = fn().then(ms => {
+                    durationCache[key] = ms;
+                    delete durationPending[key];
+                    return ms;
+                });
+            }
+            return durationPending[key];
+        }
+
+        function cacheKey(item) {
+            if (item.type === 'video') return 'v:' + (item.src || item.url);
+            if (item.type === 'youtube') return 'y:' + getYouTubeId(item.src || item.url);
+            return null;
+        }
+
+        // Duração padrão sugerida por tipo de conteúdo
+        async function suggestDurationFor(item) {
+            switch (item.type) {
+                case 'image':
+                    return { ms: 10000, why: 'padrão para imagens' };
+                case 'text': {
+                    const words = (item.message || '').trim().split(/\s+/).filter(Boolean).length;
+                    const ms = Math.max(8000, roundUp500(5000 + words * 400));
+                    return { ms, why: `texto com ${words} palavra(s)` };
+                }
+                case 'website':
+                    return { ms: 30000, why: 'padrão para sites' };
+                case 'feed':
+                    return { ms: 20000, why: 'padrão para feeds' };
+                case 'video':
+                case 'youtube': {
+                    const real = await getRealDuration(item);
+                    if (real > 0) {
+                        return { ms: roundUp500(real, 500), why: `duração do vídeo: ${fmtMs(real)}` };
+                    }
+                    return { ms: 0, why: 'não foi possível ler a duração do vídeo' };
+                }
+            }
+            return { ms: 0, why: '' };
+        }
+
+        /* =========================================================
+         * LOGIN
+         * ========================================================= */
+        async function checkLogin() {
+            try {
+                const res = await fetch('/auth-status');
+                const data = await res.json();
+                if (data.isLogged) {
+                    showDashboard();
+                } else {
+                    document.getElementById('loginOverlay').style.display = 'flex';
+                    document.getElementById('mainContainer').style.display = 'none';
+                }
+            } catch {
+                document.getElementById('loginOverlay').style.display = 'flex';
+                document.getElementById('mainContainer').style.display = 'none';
+            }
+        }
+
+        function showDashboard() {
+            document.getElementById('loginOverlay').style.display = 'none';
+            document.getElementById('mainContainer').style.display = 'flex';
+            loadContent();
+        }
+
+        async function doLogin() {
+            const pass = document.getElementById('passwordInput').value;
+            const btn = document.querySelector('.login-btn');
+            const errorMsg = document.getElementById('loginError');
+
+            btn.textContent = 'Verificando...';
+            errorMsg.style.display = 'none';
+
+            try {
+                const res = await fetch('/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: pass })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    showDashboard();
+                } else {
+                    errorMsg.style.display = 'block';
+                    errorMsg.textContent = 'Senha incorreta!';
+                }
+            } catch (e) {
+                errorMsg.style.display = 'block';
+                errorMsg.textContent = 'Erro de conexão';
+            }
+            btn.textContent = 'Entrar';
+        }
+
+        function checkEnter(e) {
+            if (e.key === 'Enter') doLogin();
+        }
+
+        // Página "ao vivo" (servidor RTMP/HLS). Troque a porta se mudar VIEWER_PORT no .env
+        var VIEWER_PORT = 8088;
+        function abrirAoVivo() {
+            window.open(location.protocol + '//' + location.hostname + ':' + VIEWER_PORT + '/', '_blank');
+        }
+
+        function doLogout() {
+            fetch('/logout', { method: 'POST' }).then(() => location.reload());
+        }
+
+        /* =========================================================
+         * GRID
+         * ========================================================= */
+        async function loadContent() {
+            try {
+                const res = await fetch('/config.json');
+                config = await res.json();
+                renderTable();
+                if (config.length > 0 && !timer) {
+                    startPlaylist();
+                } else if (config.length === 0) {
+                    document.getElementById('contentTableBody').innerHTML = `
+                        <tr><td colspan="8" class="empty-state">Nenhum conteúdo cadastrado. Clique em "+ Novo Conteúdo".</td></tr>
+                    `;
+                }
+            } catch (err) {
+                console.error("Erro ao carregar dados:", err);
+                document.getElementById('contentTableBody').innerHTML = `
+                    <tr><td colspan="8" class="empty-state" style="color:#dc3545;">Erro ao conectar com o servidor.</td></tr>
+                `;
+            }
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('contentTableBody');
+            tbody.innerHTML = config.map((item, index) => {
+                let details = item.src || item.url || item.message || 'Sem detalhes';
+                if (item.type === 'text') details = item.message;
+
+                return `
+                    <tr draggable="true" data-index="${index}" ondragstart="handleDragStart(event)" ondragover="handleDragOver(event)" ondrop="handleDrop(event)" ondragend="handleDragEnd(event)" class="${index === currentIndex ? 'active-row' : ''}">
+                        <td class="drag-handle" title="Clique e arraste para mover">☰</td>
+                        <td><b>#${index + 1}</b></td>
+                        <td>${previewHTML(item)}</td>
+                        <td><span class="badge-type type-${esc(item.type)}">${esc(item.type)}</span></td>
+                        <td class="preview-cell" title="${esc(details)}">${esc(details)}</td>
+                        <td class="dur-cell">
+                            <div>${fmtMs(item.duration || 0)}</div>
+                            <div class="dur-hint" data-hint="${index}"></div>
+                        </td>
+                        <td style="text-align: center; color: #666;">${esc(item.position || 'main')}</td>
+                        <td>
+                            <div class="action-btns">
+                                <button class="btn" style="background:#f0ad4e;" onclick="editItem(${index})" title="Editar">✏️</button>
+                                <button class="btn btn-danger" onclick="deleteItem(${index})" title="Excluir">🗑️</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            refreshDurationHints();
+        }
+
+        // Compara duração configurada x duração real (vídeo / YouTube)
+        async function refreshDurationHints() {
+            for (let i = 0; i < config.length; i++) {
+                const item = config[i];
+                if (item.type !== 'video' && item.type !== 'youtube') continue;
+
+                const key = cacheKey(item);
+                if (key && key in durationCache) paintHint(i);   // já em cache: pinta na hora
+
+                const real = await getRealDuration(item);
+                if (config[i] !== item) return;                  // grid foi recarregado
+                paintHint(i);
+            }
+        }
+
+        function paintHint(i) {
+            const el = document.querySelector(`[data-hint="${i}"]`);
+            const item = config[i];
+            if (!el || !item) return;
+            const key = cacheKey(item);
+            const real = key ? durationCache[key] : 0;
+            if (!real) { el.className = 'dur-hint'; el.textContent = ''; return; }
+
+            const conf = item.duration || 0;
+            const diff = conf - real;
+            const target = roundUp500(real, 500);
+
+            // Na TV, vídeos tocam até o fim; a duração cadastrada é só um limite de segurança.
+            if (Math.abs(diff) <= 3000 && diff >= -500) {
+                el.className = 'dur-hint ok';
+                el.textContent = `▶ toca até o fim (${fmtMs(real)})`;
+                el.title = '';
+                el.onclick = null;
+            } else {
+                el.className = 'dur-hint extra';
+                el.textContent = `▶ toca até o fim (${fmtMs(real)}) · alinhar tempo`;
+                el.title = `Na TV o vídeo toca até o fim (${fmtMs(real)}). Clique para gravar ${fmtMs(target)} como duração (mantém a soma da playlist correta).`;
+                el.onclick = () => applyDuration(i, target);
+            }
+        }
+
+        async function applyDuration(index, ms) {
+            try {
+                await fetch(`/config/${index}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ duration: ms })
+                });
+                loadContent();
+            } catch (err) {
+                alert('Erro ao atualizar a duração.');
+            }
+        }
+
+        /* =========================================================
+         * DRAG & DROP
+         * ========================================================= */
+        let draggedSrcIndex = null;
+
+        function handleDragStart(e) {
+            const row = e.target.closest('tr');
+            if (!row) return;
+            draggedSrcIndex = parseInt(row.getAttribute('data-index'));
+            e.dataTransfer.effectAllowed = 'move';
+            row.classList.add('dragging');
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        }
+
+        async function handleDrop(e) {
+            e.preventDefault();
+            const targetRow = e.target.closest('tr');
+            if (!targetRow) return;
+            const targetIndex = parseInt(targetRow.getAttribute('data-index'));
+
+            if (isNaN(draggedSrcIndex) || isNaN(targetIndex) || draggedSrcIndex === targetIndex) return;
+
+            const movedItem = config.splice(draggedSrcIndex, 1)[0];
+            config.splice(targetIndex, 0, movedItem);
+
+            renderTable();
+
+            try {
+                await fetch('/config.json', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(config)
+                });
+            } catch (err) {
+                alert('Erro ao salvar nova ordem no servidor.');
+                loadContent();
+            }
+        }
+
+        function handleDragEnd(e) {
+            const row = e.target.closest('tr');
+            if (row) row.classList.remove('dragging');
+            document.querySelectorAll('tr').forEach(tr => tr.classList.remove('dragging'));
+        }
+
+        function editItem(index) {
+            openModal(index);
+        }
+
+        function startPlaylist() {
+            if (config.length === 0) return;
+
+            document.querySelectorAll('tbody tr').forEach(tr => tr.classList.remove('active-row'));
+            const currentRow = document.querySelector(`tr[data-index="${currentIndex}"]`);
+            if (currentRow) {
+                currentRow.classList.add('active-row');
+                currentRow.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+
+            const currentItem = config[currentIndex];
+            const duration = currentItem.duration || 5000;
+
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+                currentIndex = (currentIndex + 1) % config.length;
+                startPlaylist();
+            }, duration);
+        }
+
+        /* =========================================================
+         * MODAL
+         * ========================================================= */
+        let modalObjectUrl = null;
+        let modalSuggestion = 0;
+        let modalToken = 0;
+        let debounceTimer = null;
+
+        function openModal(index = null) {
+            document.getElementById('contentModal').style.display = 'flex';
+            if (index !== null) {
+                document.getElementById('modalTitle').textContent = 'Editar Conteúdo (Duração/Posição)';
+                document.getElementById('editIndex').value = index;
+                const item = config[index];
+                document.getElementById('type').value = item.type;
+                document.getElementById('duration').value = item.duration || 5000;
+                document.getElementById('position').value = item.position || 'main';
+
+                if (item.type === 'text') {
+                    document.getElementById('messageValue').value = item.message || '';
+                    document.getElementById('bgColorValue').value = item.bgColor || '#002d4b';
+                    document.getElementById('textColorValue').value = item.textColor || '#ffffff';
+                } else {
+                    document.getElementById('srcValue').value = item.src || item.url || '';
+                }
+                toggleFields();
+                updateModalPreview();
+                updateSuggestion(false);   // edição: só sugere, não sobrescreve
+            } else {
+                document.getElementById('modalTitle').textContent = 'Novo Conteúdo';
+                document.getElementById('contentForm').reset();
+                document.getElementById('editIndex').value = '';
+                toggleFields();
+                updateModalPreview();
+                updateSuggestion(true);    // novo: aplica a predefinição
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('contentModal').style.display = 'none';
+            if (modalObjectUrl) { URL.revokeObjectURL(modalObjectUrl); modalObjectUrl = null; }
+        }
+
+        function toggleFields() {
+            const type = document.getElementById('type').value;
+            const groupFile = document.getElementById('groupFile');
+            const groupSrc = document.getElementById('groupSrc');
+            const groupMessage = document.getElementById('groupMessage');
+            const groupColors = document.getElementById('groupColors');
+            const fileInput = document.getElementById('fileValue');
+
+            groupFile.style.display = 'none';
+            groupSrc.style.display = 'none';
+            groupMessage.style.display = 'none';
+            groupColors.style.display = 'none';
+
+            fileInput.required = false;
+
+            if (type === 'image' || type === 'video') {
+                groupFile.style.display = 'block';
+                fileInput.required = (document.getElementById('editIndex').value === '');
+                fileInput.accept = type === 'image' ? 'image/*' : 'video/*';
+            } else if (type === 'text') {
+                groupMessage.style.display = 'block';
+                groupColors.style.display = 'block';
+            } else {
+                groupSrc.style.display = 'block';
+                const labelSrc = document.getElementById('labelSrc');
+                labelSrc.textContent = type === 'youtube' ? 'URL do YouTube' : (type === 'website' ? 'URL do Site' : 'URL do Feed RSS');
+            }
+        }
+
+        // Monta o "item" a partir do que está no formulário
+        function currentModalItem() {
+            const type = document.getElementById('type').value;
+            const idx = document.getElementById('editIndex').value;
+            const item = { type };
+
+            if (type === 'image' || type === 'video') {
+                const f = document.getElementById('fileValue').files[0];
+                if (f) {
+                    if (modalObjectUrl) URL.revokeObjectURL(modalObjectUrl);
+                    modalObjectUrl = URL.createObjectURL(f);
+                    item.src = modalObjectUrl;
+                } else if (idx !== '' && config[idx] && config[idx].type === type) {
+                    item.src = config[idx].src || config[idx].url;
+                }
+            } else if (type === 'text') {
+                item.message = document.getElementById('messageValue').value;
+                item.bgColor = document.getElementById('bgColorValue').value;
+                item.textColor = document.getElementById('textColorValue').value;
+            } else {
+                item.src = document.getElementById('srcValue').value.trim();
+            }
+            return item;
+        }
+
+        let lastModalItem = null;
+
+        function updateModalPreview() {
+            lastModalItem = currentModalItemCached();
+            const box = document.getElementById('modalPreview');
+            box.innerHTML = previewHTML(lastModalItem);
+            const v = box.querySelector('video');
+            if (v) { v.controls = true; v.style.pointerEvents = 'auto'; v.muted = false; }
+        }
+
+        // Evita recriar o objectURL a cada tecla quando o arquivo não mudou
+        let lastFileRef = null;
+        function currentModalItemCached() {
+            const type = document.getElementById('type').value;
+            if (type === 'image' || type === 'video') {
+                const f = document.getElementById('fileValue').files[0] || null;
+                if (f && f === lastFileRef && modalObjectUrl) {
+                    const item = { type, src: modalObjectUrl };
+                    return item;
+                }
+                lastFileRef = f;
+            }
+            return currentModalItem();
+        }
+
+        async function updateSuggestion(autoApply) {
+            const token = ++modalToken;
+            const row = document.getElementById('suggestRow');
+            const item = currentModalItemCached();
+            modalSuggestion = 0;
+
+            if ((item.type === 'image' || item.type === 'video') && !item.src) {
+                row.textContent = 'Selecione um arquivo para sugerir a duração.';
+                return;
+            }
+            if ((item.type === 'youtube') && !getYouTubeId(item.src)) {
+                row.textContent = 'Informe a URL do YouTube para sugerir a duração.';
+                return;
+            }
+            if (item.type === 'video' || item.type === 'youtube') row.textContent = 'Lendo duração do vídeo...';
+
+            const s = await suggestDurationFor(item);
+            if (token !== modalToken) return;   // resposta antiga
+
+            if (!s.ms) { row.textContent = s.why; return; }
+
+            modalSuggestion = s.ms;
+            if (autoApply) {
+                document.getElementById('duration').value = s.ms;
+                row.innerHTML = `✓ Predefinido: <b>${fmtMs(s.ms)}</b> (${esc(s.why)})`;
+            } else {
+                row.innerHTML = `Sugestão: <b>${fmtMs(s.ms)}</b> (${esc(s.why)}) <button type="button" onclick="applySuggestion()">Usar</button>`;
+            }
+        }
+
+        function applySuggestion() {
+            if (modalSuggestion) {
+                document.getElementById('duration').value = modalSuggestion;
+                document.getElementById('suggestRow').innerHTML =
+                    `✓ Aplicado: <b>${fmtMs(modalSuggestion)}</b>`;
+            }
+        }
+
+        // Alterou arquivo / URL / tipo: atualiza prévia e sugere duração (aplica automático em item novo)
+        function onSourceChanged() {
+            updateModalPreview();
+            updateSuggestion(document.getElementById('editIndex').value === '');
+        }
+
+        function onSourceChangedDebounced() {
+            clearTimeout(debounceTimer);
+            // prévia imediata; sugestão com atraso (evita consultar a cada tecla)
+            updateModalPreview();
+            debounceTimer = setTimeout(() => updateSuggestion(document.getElementById('editIndex').value === ''), 600);
+        }
+
+        async function saveContent(e) {
+            e.preventDefault();
+            const index = document.getElementById('editIndex').value;
+            const type = document.getElementById('type').value;
+            const duration = document.getElementById('duration').value;
+            const position = document.getElementById('position').value;
+
+            if (index !== '') {
+                try {
+                    await fetch(`/config/${index}`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ duration: parseInt(duration), position })
+                    });
+                    closeModal();
+                    loadContent();
+                } catch (err) {
+                    alert('Erro ao atualizar item.');
+                }
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('duration', duration);
+            formData.append('position', position);
+
+            if (type === 'image' || type === 'video') {
+                const fileInput = document.getElementById('fileValue');
+                if (fileInput.files.length === 0) {
+                    alert('Selecione um arquivo para enviar.');
+                    return;
+                }
+                formData.append('file', fileInput.files[0]);
+            } else if (type === 'text') {
+                formData.append('message', document.getElementById('messageValue').value);
+                formData.append('bgColor', document.getElementById('bgColorValue').value);
+                formData.append('textColor', document.getElementById('textColorValue').value);
+            } else if (type === 'youtube') {
+                formData.append('youtubeUrl', document.getElementById('srcValue').value);
+            } else if (type === 'website') {
+                formData.append('websiteUrl', document.getElementById('srcValue').value);
+            } else if (type === 'feed') {
+                formData.append('feedUrl', document.getElementById('srcValue').value);
+                formData.append('bgColor', document.getElementById('bgColorValue').value);
+                formData.append('textColor', document.getElementById('textColorValue').value);
+            }
+
+            try {
+                const res = await fetch(`/upload/${type}`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                if (data.success) {
+                    closeModal();
+                    loadContent();
+                } else {
+                    alert('Erro: ' + (data.error || 'Falha ao enviar'));
+                }
+            } catch (err) {
+                alert('Erro de conexão ao enviar o arquivo.');
+            }
+        }
+
+        async function deleteItem(index) {
+            if (confirm('Deseja realmente excluir este item?')) {
+                try {
+                    await fetch(`/config/${index}`, { method: 'DELETE' });
+                    loadContent();
+                } catch (err) {
+                    alert('Erro ao excluir item.');
+                }
+            }
+        }
+
+        setInterval(loadContent, 60000);
+
+        checkLogin();
+    </script>
+</body>
+
+</html>

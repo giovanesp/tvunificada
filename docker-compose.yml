@@ -1,0 +1,59 @@
+# TV Institucional Cortezia — tudo em uma pasta, um comando:
+#   docker compose up -d --build                 (rtmp + streamer; a TV na porta 3000 roda como hoje)
+#   docker compose --profile app up -d --build   (inclui também o app Node da TV, em ./tv-app)
+name: tv-cortezia
+
+services:
+  # Servidor RTMP/HLS + página "ao vivo" (curso via OBS, canal2 via streamer)
+  rtmp:
+    image: alfg/nginx-rtmp:latest
+    container_name: tv-rtmp
+    restart: unless-stopped
+    entrypoint: ["/usr/local/nginx/sbin/nginx", "-c", "/etc/nginx/nginx.conf", "-g", "daemon off;"]
+    ports:
+      - "${RTMP_PORT:-1935}:1935"
+      - "${VIEWER_PORT:-8088}:80"
+    volumes:
+      - ./rtmp/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./rtmp/hls-push.sh:/etc/nginx/hls-push.sh:ro
+      - ./rtmp/html:/usr/share/nginx/html:ro
+    tmpfs:
+      - /tmp/hls:rw,size=256m,mode=1777
+
+  # Abre a tela pública da TV num Chromium virtual e envia imagem + áudio ao canal2
+  streamer:
+    build: ./streamer
+    container_name: tv-streamer
+    restart: unless-stopped
+    shm_size: "1gb"
+    depends_on:
+      - rtmp
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # alcança a TV quando ela roda fora do Docker
+    environment:
+      TZ: America/Cuiaba
+      TV_URL: ${TV_URL:-http://host.docker.internal:3000/}
+      RTMP_TARGETS: ${RTMP_TARGETS:-rtmp://rtmp:1935/stream/canal2}
+      WIDTH: ${WIDTH:-1280}
+      HEIGHT: ${HEIGHT:-720}
+      FPS: ${FPS:-30}
+      VIDEO_KBPS: ${VIDEO_KBPS:-3000}
+      AUDIO_KBPS: ${AUDIO_KBPS:-128}
+      X264_PRESET: ${X264_PRESET:-veryfast}
+      X264_TUNE: ${X264_TUNE:-zerolatency}
+
+  # (Opcional) app Node da TV: admin + tela pública + playlist + mídia, a partir de ./tv-app
+  tv:
+    profiles: ["app"]
+    image: node:20-alpine
+    container_name: tv-app
+    restart: unless-stopped
+    working_dir: /app
+    volumes:
+      - ./tv-app:/app
+    ports:
+      - "${TV_PORT:-3000}:3000"
+    environment:
+      TZ: America/Cuiaba
+      PORT: "3000"
+    command: sh -c "npm install --omit=dev && node ${TV_APP_ENTRY:-server.js}"

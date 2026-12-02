@@ -1,0 +1,97 @@
+*,
+html,
+body {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #000;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+#layout {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ZONA PRINCIPAL (Ocupa a tela inteira ou o espaço útil) */
+#zone-main {
+    flex: 1;
+    background: #000;
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#zone-main video,
+#zone-main iframe,
+#zone-main img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border: none;
+    background: #000;
+}
+
+/* Estilo para Mensagens de Texto na Tela Principal */
+.text-main {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px;
+    font-size: clamp(2rem, 5vw, 6rem);
+    font-weight: 700;
+    word-break: break-word;
+    line-height: 1.3;
+}
+
+/* Rodapé / Ticker (Faixa inferior opcional) */
+#zone-footer {
+    height: 100px;
+    background: #111;
+    color: #fff;
+    overflow: hidden;
+    position: relative;
+    display: none;
+    /* Só aparece se houver conteúdo */
+    align-items: center;
+    white-space: nowrap;
+}
+
+.ticker-text {
+    position: absolute;
+    white-space: nowrap;
+    font-size: 1.5rem;
+    font-weight: 600;
+    animation: ticker 25s linear infinite;
+}
+
+@keyframes ticker {
+    0% {
+        transform: translateX(100vw);
+    }
+
+    100% {
+        transform: translateX(-100%);
+    }
+}
+
+/* Modo transmissão (?stream=1): sem cursor do mouse */
+body.stream-mode,
+body.stream-mode * {
+    cursor: none !important;
+}
